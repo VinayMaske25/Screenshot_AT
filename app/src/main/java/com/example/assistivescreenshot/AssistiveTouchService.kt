@@ -122,7 +122,7 @@ class AssistiveTouchService : AccessibilityService(), SharedPreferences.OnShared
                 startX = params.x
                 startY = params.y
                 dragging = false
-                handler.postDelayed(holdRunnable, HOLD_MS)
+                handler.post(holdRunnable)
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = e.rawX - downRawX
