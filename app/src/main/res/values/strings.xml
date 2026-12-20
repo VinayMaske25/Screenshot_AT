@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Assistive Screenshot</string>
+    <string name="service_desc">Shows a round touch button. Press and hold it for 1 second to take a screenshot.</string>
+</resources>
