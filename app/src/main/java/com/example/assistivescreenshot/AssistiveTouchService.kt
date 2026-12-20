@@ -31,20 +31,11 @@ class AssistiveTouchService : AccessibilityService(), SharedPreferences.OnShared
     private var downRawY = 0f
     private var startX = 0
     private var startY = 0
+    private var dragReady = false  // becomes true after a short hold
     private var dragging = false
 
-    // Fires after the bubble has been held for HOLD_MS without moving
-    private val holdRunnable = Runnable {
-        bubble?.let { b ->
-            b.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            b.alpha = 0f // hide the bubble so it does not appear in the screenshot
-            val delay = prefs.getInt(KEY_DELAY_MS, 0).toLong()
-            handler.postDelayed({
-                takeScreenshot()
-                handler.postDelayed({ bubble?.alpha = 1f }, 400)
-            }, delay)
-        }
-    }
+    // After LONG_PRESS_MS of holding, the bubble can be dragged
+    private val enableDragRunnable = Runnable { dragReady = true }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -121,15 +112,15 @@ class AssistiveTouchService : AccessibilityService(), SharedPreferences.OnShared
                 downRawY = e.rawY
                 startX = params.x
                 startY = params.y
+                dragReady = false
                 dragging = false
-                handler.post(holdRunnable)
+                handler.postDelayed(enableDragRunnable, LONG_PRESS_MS)
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = e.rawX - downRawX
                 val dy = e.rawY - downRawY
-                if (!dragging && (abs(dx) > slop || abs(dy) > slop)) {
+                if (!dragging && dragReady && (abs(dx) > slop || abs(dy) > slop)) {
                     dragging = true
-                    handler.removeCallbacks(holdRunnable) // moving cancels the hold
                 }
                 if (dragging) {
                     params.x = startX + dx.toInt()
@@ -137,11 +128,30 @@ class AssistiveTouchService : AccessibilityService(), SharedPreferences.OnShared
                     bubble?.let { wm.updateViewLayout(it, params) }
                 }
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                handler.removeCallbacks(holdRunnable)
+            MotionEvent.ACTION_UP -> {
+                handler.removeCallbacks(enableDragRunnable)
+                // Screenshot only if the bubble was not being dragged
+                if (!dragging) captureNow()
+                dragging = false
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                handler.removeCallbacks(enableDragRunnable)
+                dragging = false
             }
         }
         return true
+    }
+
+    private fun captureNow() {
+        bubble?.let { b ->
+            b.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            b.alpha = 0f // hide the bubble so it does not appear in the screenshot
+            val delay = prefs.getInt(KEY_DELAY_MS, 0).toLong()
+            handler.postDelayed({
+                takeScreenshot()
+                handler.postDelayed({ bubble?.alpha = 1f }, 400)
+            }, delay)
+        }
     }
 
     private fun takeScreenshot() {
@@ -154,7 +164,7 @@ class AssistiveTouchService : AccessibilityService(), SharedPreferences.OnShared
     }
 
     private fun removeBubble() {
-        handler.removeCallbacks(holdRunnable)
+        handler.removeCallbacks(enableDragRunnable)
         bubble?.let { wm.removeViewImmediate(it) }
         bubble = null
         lp = null
@@ -167,6 +177,6 @@ class AssistiveTouchService : AccessibilityService(), SharedPreferences.OnShared
         const val KEY_ACTIVE = "active"
         const val KEY_SIZE_DP = "size_dp"
         const val KEY_DELAY_MS = "delay_ms"
-        const val HOLD_MS = 1000L
+        const val LONG_PRESS_MS = 400L
     }
 }
