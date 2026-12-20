@@ -80,7 +80,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Delay is an extra wait after touching the button, before the screenshot is taken. 0 means immediate."
+            android:text="Tap the button to take a screenshot. Hold briefly, then drag to move it."
             android:textSize="13sp" />
 
     </LinearLayout>
