@@ -80,7 +80,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Delay is the wait after the 1-second hold, before the screenshot is taken."
+            android:text="Delay is an extra wait after touching the button, before the screenshot is taken. 0 means immediate."
             android:textSize="13sp" />
 
     </LinearLayout>
